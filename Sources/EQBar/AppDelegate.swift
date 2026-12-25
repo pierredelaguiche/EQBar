@@ -186,14 +186,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     switch controller.settings.menuBarStyle {
     case .icon: break
     case .rate: title = UI.rate(controller.sampleRate).replacingOccurrences(of: " kHz", with: "k")
-    case .volume: title = controller.settings.muted ? "Muted" : UI.percent(controller.settings.volume)
+    case .volume:
+      let percent = UI.percent(controller.settings.volume)
+      // Digit-wide spaces, so the icon and its neighbours stay put while the number grows and shrinks.
+      title = controller.settings.muted ? "Muted" : String(repeating: "\u{2007}", count: max(0, 4 - percent.count)) + percent
     case .profile: title = controller.activeProfile?.name ?? ""
     }
     // Every settings change lands here; only touch the menu bar when something it shows is different.
     let key = "\(symbol)|\(waves)|\(title)|\(tooltip)|\(controller.status == .off)"
     guard key != shownStatus else { return }
     shownStatus = key
-    let image = NSImage(systemSymbolName: symbol, variableValue: waves, accessibilityDescription: "EQBar")
+    var image = NSImage(systemSymbolName: symbol, variableValue: waves, accessibilityDescription: "EQBar")
+    if symbol == "speaker.slash.fill", let slash = image { image = Self.asWideAsTheSpeaker(slash) }
     image?.isTemplate = true
     button.image = image
     button.title = title.isEmpty ? "" : " " + title
@@ -209,6 +213,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     guard s.speakerIcon else { return ("slider.vertical.3", 1) }
     if s.muted || s.volume <= 0 { return ("speaker.slash.fill", 1) }
     return ("speaker.wave.3.fill", (min(1, s.volume) * 3).rounded(.up) / 3)
+  }
+
+  /// The crossed-out speaker is narrower than the one with waves; muting shouldn't move the menu bar.
+  private static func asWideAsTheSpeaker(_ slash: NSImage) -> NSImage {
+    let width = NSImage(systemSymbolName: "speaker.wave.3.fill", accessibilityDescription: nil)?.size.width ?? slash.size.width
+    let image = NSImage(size: NSSize(width: max(width, slash.size.width), height: slash.size.height), flipped: false) { _ in
+      slash.draw(in: NSRect(origin: .zero, size: slash.size))
+      return true
+    }
+    image.accessibilityDescription = slash.accessibilityDescription
+    return image
   }
 
   private var shownStatus = ""
