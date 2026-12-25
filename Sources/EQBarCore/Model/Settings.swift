@@ -167,6 +167,8 @@ public struct AppSettings: Codable, Equatable {
 
   public var recordingFormat: RecordingFormat = .aac
   public var menuBarStyle: MenuBarStyle = .icon
+  /// A speaker that follows the volume in the menu bar, instead of the sliders.
+  public var speakerIcon = false
   public var shortcuts: [String: Shortcut] = [:]
   public var showSpectrum = true
   /// Volume keys continue past 100% into boost, and control outputs without their own volume (HDMI).
@@ -229,6 +231,7 @@ extension AppSettings {
     keepAwake = c.value(.keepAwake, d.keepAwake)
     recordingFormat = c.value(.recordingFormat, d.recordingFormat)
     menuBarStyle = c.value(.menuBarStyle, d.menuBarStyle)
+    speakerIcon = c.value(.speakerIcon, d.speakerIcon)
     shortcuts = c.dictionary(.shortcuts)
     showSpectrum = c.value(.showSpectrum, d.showSpectrum)
     volumeKeys = c.value(.volumeKeys, d.volumeKeys)

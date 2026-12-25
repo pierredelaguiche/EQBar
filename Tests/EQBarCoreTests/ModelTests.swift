@@ -83,6 +83,7 @@ import Testing
     settings.profiles = [SoundProfile(name: "Evening", sound: settings.sound)]
     settings.apps["com.apple.Music"] = AppSetting(name: "Music", volume: 0.4)
     settings.sound.space.room = .cathedral
+    settings.speakerIcon = true
     store.save(settings)
     #expect(store.load() == settings)
   }

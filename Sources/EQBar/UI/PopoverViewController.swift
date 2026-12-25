@@ -466,6 +466,8 @@ final class PopoverViewController: NSViewController, PanelHost {
     for style in MenuBarStyle.allCases {
       styles.addItem(NSMenuItem(style.title, checked: s.menuBarStyle == style) { [weak self] in self?.controller.update { $0.menuBarStyle = style } })
     }
+    styles.addItem(.separator())
+    styles.addItem(NSMenuItem("Speaker Icon", checked: s.speakerIcon) { [weak self] in self?.controller.update { $0.speakerIcon.toggle() } })
     let stylesItem = NSMenuItem(title: "Menu Bar", action: nil, keyEquivalent: "")
     stylesItem.submenu = styles
     menu.addItem(stylesItem)

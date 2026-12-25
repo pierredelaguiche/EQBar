@@ -163,6 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private func updateStatusItem() {
     guard let button = statusItem.button else { return }
     var symbol: String
+    var waves = 1.0
     var tooltip = "EQBar"
     switch controller.status {
     case .permissionRequired:
@@ -172,10 +173,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       symbol = "exclamationmark.triangle"
       tooltip += " — \(message)"
     case .off:
-      symbol = "slider.vertical.3"
+      (symbol, waves) = idleSymbol()
       tooltip += " — Off"
     case .starting, .running:
-      symbol = "slider.vertical.3"
+      (symbol, waves) = idleSymbol()
       tooltip += " — \(controller.outputDeviceName)"
     }
     if controller.asleep { symbol = "moon.zzz" }
@@ -189,10 +190,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     case .profile: title = controller.activeProfile?.name ?? ""
     }
     // Every settings change lands here; only touch the menu bar when something it shows is different.
-    let key = "\(symbol)|\(title)|\(tooltip)|\(controller.status == .off)"
+    let key = "\(symbol)|\(waves)|\(title)|\(tooltip)|\(controller.status == .off)"
     guard key != shownStatus else { return }
     shownStatus = key
-    let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "EQBar")
+    let image = NSImage(systemSymbolName: symbol, variableValue: waves, accessibilityDescription: "EQBar")
     image?.isTemplate = true
     button.image = image
     button.title = title.isEmpty ? "" : " " + title
@@ -200,6 +201,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     button.font = .monospacedDigitSystemFont(ofSize: 11, weight: .medium)
     button.appearsDisabled = controller.status == .off
     button.toolTip = tooltip
+  }
+
+  /// The icon when there's nothing special to report, and how much of the speaker's three waves is lit, in thirds.
+  private func idleSymbol() -> (symbol: String, waves: Double) {
+    let s = controller.settings
+    guard s.speakerIcon else { return ("slider.vertical.3", 1) }
+    if s.muted || s.volume <= 0 { return ("speaker.slash.fill", 1) }
+    return ("speaker.wave.3.fill", (min(1, s.volume) * 3).rounded(.up) / 3)
   }
 
   private var shownStatus = ""
