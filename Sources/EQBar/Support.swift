@@ -84,7 +84,7 @@ final class MediaKeyTap {
         if let port = tap.port { CGEvent.tapEnable(tap: port, enable: true) }
         return Unmanaged.passUnretained(event)
       }
-      return tap.handle(event) ? nil : Unmanaged.passUnretained(event)
+      return tap.handle(event)
     }
     guard let port = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
                                        eventsOfInterest: systemDefined, callback: callback,
@@ -103,8 +103,9 @@ final class MediaKeyTap {
     source = nil
   }
 
-  private func handle(_ event: CGEvent) -> Bool {
-    guard let ns = NSEvent(cgEvent: event), ns.type == .systemDefined, ns.subtype.rawValue == 8 else { return false }
+  private func handle(_ event: CGEvent) -> Unmanaged<CGEvent>? {
+    let unchanged = Unmanaged.passUnretained(event)
+    guard let ns = NSEvent(cgEvent: event), ns.type == .systemDefined, ns.subtype.rawValue == 8 else { return unchanged }
     let keyCode = (ns.data1 & 0xFFFF_0000) >> 16
     let keyDown = ((ns.data1 & 0xFF00) >> 8) == 0xA
     let fine = ns.modifierFlags.contains(.shift) && ns.modifierFlags.contains(.option)
@@ -113,13 +114,27 @@ final class MediaKeyTap {
     case NX_KEYTYPE_SOUND_UP: key = .up(fine: fine)
     case NX_KEYTYPE_SOUND_DOWN: key = .down(fine: fine)
     case NX_KEYTYPE_MUTE: key = .mute
-    default: return false
+    default: return unchanged
     }
-    // Swallow the key-up too when EQBar took the key-down, so macOS doesn't act on half a press.
-    if !keyDown { return handlerWouldHandle }
-    handlerWouldHandle = handler(key)
-    return handlerWouldHandle
+    var press = presses[keyCode] ?? VolumeKeyPress()
+    let delivery = keyDown ? press.down(isRepeat: ns.data1 & 1 != 0, taking: handler(key)) : press.up()
+    presses[keyCode] = keyDown ? press : nil
+    switch delivery {
+    case .take: return nil
+    case .pass: return unchanged
+    case .passAsNew: return Self.freshPress(ns, event).map(Unmanaged.passRetained) ?? unchanged
+    }
   }
 
-  private var handlerWouldHandle = false
+  private var presses: [Int: VolumeKeyPress] = [:]
+
+  /// The same key event without its repeat flag.
+  private static func freshPress(_ ns: NSEvent, _ event: CGEvent) -> CGEvent? {
+    let fresh = NSEvent.otherEvent(with: .systemDefined, location: .zero, modifierFlags: ns.modifierFlags,
+                                   timestamp: ns.timestamp, windowNumber: 0, context: nil,
+                                   subtype: ns.subtype.rawValue, data1: ns.data1 & ~1, data2: ns.data2)?.cgEvent
+    fresh?.flags = event.flags
+    fresh?.setIntegerValueField(.eventSourceUserData, value: event.getIntegerValueField(.eventSourceUserData))
+    return fresh
+  }
 }

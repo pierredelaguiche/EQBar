@@ -65,6 +65,12 @@ final class VolumeHUD {
     DispatchQueue.main.asyncAfter(deadline: .now() + 1.4, execute: work)
   }
 
+  /// The volume left EQBar's range, so what's on screen no longer follows it.
+  func hide() {
+    hideWork?.cancel()
+    fadeOut()
+  }
+
   private func fadeOut() {
     guard let panel else { return }
     NSAnimationContext.runAnimationGroup({ context in

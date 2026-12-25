@@ -404,3 +404,31 @@ import Testing
     #expect(b.matcher.match(main: "dac", extras: ["tv"]) == [])
   }
 }
+
+@Suite struct VolumeKeyPressTests {
+  @Test func leavingTheBoostWhileHoldingStartsAFreshPress() {
+    var press = VolumeKeyPress()
+    #expect(press.down(isRepeat: false, taking: true) == .take)
+    #expect(press.down(isRepeat: true, taking: true) == .take)
+    #expect(press.down(isRepeat: true, taking: false) == .passAsNew)
+    #expect(press.down(isRepeat: true, taking: false) == .pass)
+    #expect(press.up() == .pass)
+  }
+
+  @Test func enteringTheBoostWhileHoldingStillDeliversTheRelease() {
+    var press = VolumeKeyPress()
+    #expect(press.down(isRepeat: false, taking: false) == .pass)
+    #expect(press.down(isRepeat: true, taking: true) == .take)
+    #expect(press.up() == .pass)
+  }
+
+  @Test func wholePressesStayWhole() {
+    var press = VolumeKeyPress()
+    #expect(press.up() == .pass)
+    #expect(press.down(isRepeat: false, taking: true) == .take)
+    #expect(press.up() == .take)
+    #expect(press.down(isRepeat: false, taking: false) == .pass)
+    #expect(press.down(isRepeat: true, taking: false) == .pass)
+    #expect(press.up() == .pass)
+  }
+}

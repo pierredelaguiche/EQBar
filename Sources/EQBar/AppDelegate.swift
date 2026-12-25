@@ -361,7 +361,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   /// Returns true when EQBar took the key (macOS then never sees it).
   private func handleMediaKey(_ key: MediaKeyTap.Key) -> Bool {
-    guard let indicator = controller.handleVolumeKey(key) else { return false }
+    guard let indicator = controller.handleVolumeKey(key) else {
+      VolumeHUD.shared.hide()
+      return false
+    }
     if ProcessInfo.processInfo.environment["EQBAR_DEBUG"] != nil {
       NSLog("EQBar: volume key %@ → EQBar volume %.4f muted=%d", String(describing: key), indicator.volume, indicator.muted ? 1 : 0)
     }
